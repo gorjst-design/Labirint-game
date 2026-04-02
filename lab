@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>LongWays | Лабиринт 1000</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0a1f15 0%, #041008 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, sans-serif;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: #2c1a12;
+            border-radius: 64px;
+            padding: 20px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5), inset 0 1px 4px rgba(255,255,255,0.1);
+        }
+
+        .game-panel {
+            background: #ecd9b4;
+            border-radius: 48px;
+            padding: 20px;
+            box-shadow: inset 0 0 0 2px #fffaec, 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 0;
+            box-shadow: 0 10px 18px rgba(0,0,0,0.3);
+            background-color: #faf0cf;
+            image-rendering: crisp-edges;
+        }
+
+        .screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .btn {
+            background: #ffcd7e;
+            border: none;
+            font-size: 1.8rem;
+            font-weight: bold;
+            padding: 14px 20px;
+            border-radius: 60px;
+            color: #3b2a1f;
+            text-shadow: 0 1px 0 #fff3bf;
+            box-shadow: 0 6px 0 #a5581c;
+            transition: transform 0.07s cubic-bezier(0.2, 0.9, 0.4, 1.1), box-shadow 0.07s ease;
+            cursor: pointer;
+            font-family: inherit;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #a5581c;
+        }
+
+        .title-container {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .title-canvas {
+            width: 100%;
+            max-width: 500px;
+            height: 120px;
+            display: block;
+            margin: 0 auto;
+            border-radius: 40px;
+            background: linear-gradient(135deg, #2c1e12, #4a351f);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.3), 0 8px 18px black;
+        }
+
+        .levels-grid, .leaderboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 80px));
+            gap: 12px;
+            justify-content: center;
+            max-height: 65vh;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f7e5c2;
+            border-radius: 48px;
+            box-shadow: inset 0 0 0 3px #fff3df, 0 5px 12px black;
+            width: 100%;
+        }
+        .leaderboard-grid {
+            grid-template-columns: 1fr;
+            min-width: 280px;
+        }
+        .leaderboard-item {
+            background: #e9cf9e;
+            border-radius: 40px;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+
+        .level-btn {
+            background: #d9b382;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 12px 0;
+            border-radius: 40px;
+            color: #2d2418;
+            cursor: pointer;
+            transition: transform 0.05s linear, box-shadow 0.05s linear;
+            box-shadow: 0 4px 0 #6b3f1c;
+            text-align: center;
+        }
+        .level-btn.locked {
+            background: #8f6e48;
+            color: #3a2a1a;
+            cursor: not-allowed;
+            box-shadow: 0 2px 0 #4d2f12;
+            opacity: 0.7;
+        }
+        .level-btn:active:not(.locked) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #6b3f1c;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 70px);
+            grid-template-rows: repeat(3, 70px);
+            gap: 8px;
+            background: #2e241d;
+            padding: 12px;
+            border-radius: 80px;
+            box-shadow: inset 0 0 0 2px #65543e, 0 8px 12px black;
+        }
+        .dpad-btn {
+            background: #594d3b;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #f7e6c4;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #2c241b;
+            transition: transform 0.04s linear, box-shadow 0.04s linear;
+        }
+        .dpad-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #2c241b;
+        }
+        .empty {
+            background: transparent;
+            box-shadow: none;
+            cursor: default;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(6px);
+        }
+        .modal-card {
+            background: linear-gradient(145deg, #fff2df, #ffe0b5);
+            border-radius: 70px;
+            padding: 20px 30px 35px;
+            text-align: center;
+            width: 300px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5);
+        }
+        .modal-card h2 { font-size: 2rem; margin: 0 0 8px; color: #b45f2b; }
+        .modal-card p { font-size: 1.4rem; background: #ebc28e; display: inline-block; padding: 6px 18px; border-radius: 40px; margin: 10px 0; }
+        .modal-buttons { display: flex; gap: 20px; justify-content: center; margin-top: 20px; }
+        .modal-btn {
+            background: #f6bc6c; border: none; padding: 10px 24px; border-radius: 50px;
+            font-weight: bold; font-size: 1.2rem; cursor: pointer; box-shadow: 0 4px 0 #8b511f;
+            transition: transform 0.05s linear;
+        }
+        .modal-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8b511f; }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 12px;
+            gap: 20px;
+            background: #e9d2aa;
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        .level-info { font-size: 1.4rem; background: #4d351b; padding: 5px 20px; border-radius: 40px; color: #ffecb3; font-weight: bold; }
+        .coin-display { background: #f9b81b; padding: 5px 18px; border-radius: 40px; font-weight: bold; display: flex; align-items: center; gap: 8px; color: #2d1f0c; font-size: 1.2rem; }
+        .home-btn {
+            background: #947a54; width: 44px; height: 44px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+            box-shadow: 0 4px 0 #5a3f24; transition: transform 0.05s linear;
+        }
+        .home-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #5a3f24; }
+        .home-icon { width: 26px; height: 26px; background: #fae67a; clip-path: polygon(50% 0%, 0% 35%, 0% 100%, 35% 100%, 35% 60%, 65% 60%, 65% 100%, 100% 100%, 100% 35%); }
+
+        .shop-tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .tab-btn {
+            background: #be8b48;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #68471f;
+            transition: transform 0.03s;
+        }
+        .tab-btn.active {
+            background: #ffcd7e;
+            box-shadow: 0 2px 0 #a5581c;
+        }
+        .shop-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 55vh;
+            overflow-y: auto;
+            padding: 15px;
+            background: #e7cfaa;
+            border-radius: 48px;
+            width: 360px;
+        }
+        .skin-item {
+            background: #fff0da;
+            border-radius: 40px;
+            padding: 8px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .skin-preview {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            background: #d9c294;
+        }
+        .maze-preview {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #d9c294;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        .skin-info { flex: 1; margin-left: 12px; font-weight: bold; }
+        .skin-actions { display: flex; gap: 8px; align-items: center; }
+        .skin-price-badge { background: #f0b54b; border-radius: 30px; padding: 4px 12px; font-weight: bold; }
+        .skin-buy, .skin-select { background: #be8b48; border: none; border-radius: 40px; padding: 6px 14px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 0 #68471f; transition: transform 0.03s; }
+        .skin-buy:active, .skin-select:active { transform: translateY(2px); }
+        .selected-badge { background: #6f9e3f; color: white; border-radius: 20px; padding: 4px 12px; font-size: 0.8rem; }
+        .shop-header { display: flex; justify-content: space-between; width: 100%; background: #e9cf9e; padding: 8px 20px; border-radius: 60px; margin-bottom: 10px; font-weight: bold; }
+        .settings-panel { display: flex; flex-direction: column; gap: 12px; max-height: 55vh; overflow-y: auto; padding: 15px; background: #e7cfaa; border-radius: 48px; width: 360px; }
+        .setting-item { background: #fff0da; border-radius: 40px; padding: 8px 15px; display: flex; justify-content: space-between; align-items: center; }
+        .toggle-btn { background: #be8b48; border: none; border-radius: 40px; padding: 6px 20px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 0 #68471f; transition: transform 0.03s; }
+        .profile-panel { display: flex; gap: 12px; align-items: center; background: #fff0da; border-radius: 40px; padding: 12px 20px; width: 100%; justify-content: space-between; }
+        #nicknameInput { background: #f7e5c2; border: none; border-radius: 40px; padding: 8px 16px; font-size: 1.1rem; font-weight: bold; text-align: center; }
+        .random-nick { background: #f0b54b; border: none; border-radius: 40px; padding: 6px 12px; cursor: pointer; font-weight: bold; }
+        footer { font-size: 0.8rem; text-align: center; margin-top: 8px; color: #5a4530; }
+
+        @media (max-width: 600px) {
+            .dpad { grid-template-columns: repeat(3, 55px); grid-template-rows: repeat(3, 55px); }
+            .btn { font-size: 1.4rem; }
+            .shop-grid, .settings-panel { width: 280px; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-panel">
+        <div id="menuScreen" class="screen">
+            <div class="title-container"><canvas id="titleCanvas" class="title-canvas" width="500" height="120"></canvas></div>
+            <div class="menu-buttons" style="display:flex; flex-direction:column; gap:15px; width:260px;">
+                <button class="btn" id="playBtn">▶ СТАРТ</button>
+                <button class="btn" id="levelsBtn">🗺 УРОВНИ</button>
+                <button class="btn" id="skinsBtn">🎨 СКИНЫ</button>
+                <button class="btn" id="leaderboardBtn">🏆 ЛИДЕРЫ</button>
+                <button class="btn" id="profileBtn">👤 ПРОФИЛЬ</button>
+                <button class="btn" id="settingsBtn">⚙ НАСТРОЙКИ</button>
+            </div>
+            <footer>Проведи кубик к финишу | Монеты за уровень</footer>
+        </div>
+
+        <div id="levelsScreen" class="screen hidden"><div class="level-info">ВЫБОР ЭТАПА</div><div id="levelsGrid" class="levels-grid"></div><button class="btn" id="backToMenuFromLevels" style="width:200px;">🔙 НАЗАД</button></div>
+        <div id="skinsScreen" class="screen hidden">
+            <div class="shop-header" style="display:flex; justify-content:space-between; width:100%;"><span>🎨 МАГАЗИН СКИНОВ</span><span class="coin-display" id="shopCoinDisplay">🪙 0</span></div>
+            <div class="shop-tabs">
+                <button class="tab-btn active" id="tabCube">🎲 КУБИК</button>
+                <button class="tab-btn" id="tabMaze">🏛️ ЛАБИРИНТ</button>
+            </div>
+            <div id="shopContainer" class="shop-grid"></div>
+            <button class="btn" id="backToMenuFromSkins">НАЗАД</button>
+        </div>
+        <div id="leaderboardScreen" class="screen hidden"><div class="level-info">🏆 ТАБЛИЦА ЛИДЕРОВ</div><div id="leaderboardContainer" class="leaderboard-grid"></div><button class="btn" id="backToMenuFromLeaderboard">НАЗАД</button></div>
+        <div id="profileScreen" class="screen hidden"><div class="level-info">👤 МОЙ ПРОФИЛЬ</div><div class="profile-panel"><input type="text" id="nicknameInput" maxlength="20" placeholder="Ваш ник"><button id="randomNickBtn" class="random-nick">🎲 СЛУЧАЙНЫЙ</button></div><button class="btn" id="saveNickBtn">СОХРАНИТЬ</button><button class="btn" id="backToMenuFromProfile">НАЗАД</button></div>
+        <div id="settingsScreen" class="screen hidden"><div class="level-info">⚙ НАСТРОЙКИ</div><div class="settings-panel"><div class="setting-item"><span>🎵 МУЗЫКА</span><button id="musicToggle" class="toggle-btn">ВКЛ</button></div><div class="setting-item"><span>🔊 ЗВУКИ</span><button id="soundToggle" class="toggle-btn">ВКЛ</button></div></div><button class="btn" id="backToMenuFromSettings">НАЗАД</button></div>
+
+        <div id="gameScreen" class="screen hidden">
+            <div class="game-header"><div class="home-btn" id="homeGameBtn"><div class="home-icon"></div></div><div class="level-info" id="gameLevelDisplay">Уровень 1</div><div class="coin-display" id="coinDisplay">🪙 0</div></div>
+            <canvas id="mazeCanvas" width="500" height="500"></canvas>
+            <div class="joystick-area"><div class="dpad"><div class="empty"></div><div class="dpad-btn" data-dir="up">▲</div><div class="empty"></div><div class="dpad-btn" data-dir="left">◀</div><div class="dpad-btn" data-dir="down">▼</div><div class="dpad-btn" data-dir="right">▶</div></div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- Глобальные данные ----------
+    let currentScreen = 'menu';
+    let currentLevel = 1;
+    let highestUnlocked = 1;
+    let coins = 0;
+    let ownedSkins = ['default'];
+    let selectedSkin = 'default';
+    let ownedMazeSkins = ['maze_default'];
+    let selectedMazeSkin = 'maze_default';
+    let playerNick = "Искатель";
+    
+    // Настройки
+    let musicEnabled = true;
+    let soundEnabled = true;
+    let audioCtx = null;
+    let musicGain = null;
+    let musicInterval = null;
+    let moveSoundFunc = null;
+    let clickSoundFunc = null;
+    
+    // Лидерборды
+    let leaderboardCoins = [];
+    let leaderboardLevel = [];
+    
+    // Скины кубика (47 штук, сокращённо для краткости оставим основные)
+    const cubeSkins = [
+        { id: 'default', name: 'Классика', price: 0, style: { color: '#f4a261', glow: '#e76f51', pattern: '■' } },
+        { id: 'golden', name: 'Золотой', price: 150, style: { color: '#ffd966', glow: '#e6b422', pattern: '⭐' } },
+        { id: 'sapphire', name: 'Сапфир', price: 300, style: { color: '#3b82f6', glow: '#1e3a8a', pattern: '💎' } },
+        { id: 'ruby', name: 'Рубин', price: 450, style: { color: '#ef4444', glow: '#991b1b', pattern: '❤️' } },
+        { id: 'emerald', name: 'Изумруд', price: 600, style: { color: '#10b981', glow: '#065f46', pattern: '🍀' } },
+        { id: 'midnight', name: 'Полночь', price: 800, style: { color: '#4c1d95', glow: '#2e1065', pattern: '🌙' } },
+        { id: 'dragon', name: 'Драконий', price: 1000, style: { color: '#ea580c', glow: '#9a3412', pattern: '🐉' } },
+        { id: 'frost', name: 'Ледяной', price: 1250, style: { color: '#7dd3fc', glow: '#0284c7', pattern: '❄️' } },
+        { id: 'lava', name: 'Лавовый', price: 1400, style: { color: '#f97316', glow: '#c2410c', pattern: '🔥' } },
+        { id: 'cosmic', name: 'Космос', price: 1600, style: { color: '#a855f7', glow: '#6b21a5', pattern: '🌌' } },
+        { id: 'neon', name: 'Неон', price: 1800, style: { color: '#2dd4bf', glow: '#0f766e', pattern: '💚' } },
+        { id: 'royal', name: 'Королевский', price: 2000, style: { color: '#c084fc', glow: '#7e22ce', pattern: '👑' } },
+        { id: 'shadow', name: 'Тень', price: 2200, style: { color: '#475569', glow: '#1e293b', pattern: '🌑' } },
+        { id: 'sunset', name: 'Закат', price: 2400, style: { color: '#facc15', glow: '#eab308', pattern: '🌅' } },
+        { id: 'ocean', name: 'Океан', price: 2600, style: { color: '#2dd4bf', glow: '#14b8a6', pattern: '🌊' } },
+        { id: 'magma', name: 'Магма', price: 2800, style: { color: '#f43f5e', glow: '#be123c', pattern: '🌋' } },
+        { id: 'crystal', name: 'Кристалл', price: 3000, style: { color: '#a5f3fc', glow: '#06b6d4', pattern: '🔮' } },
+        { id: 'phantom', name: 'Фантом', price: 3300, style: { color: '#cbd5e1', glow: '#64748b', pattern: '👻' } },
+        { id: 'inferno', name: 'Инферно', price: 3600, style: { color: '#b91c1c', glow: '#7f1a1a', pattern: '🔥' } },
+        { id: 'starlight', name: 'Звездный', price: 4000, style: { color: '#fde047', glow: '#eab308', pattern: '✨' } },
+        { id: 'legend', name: 'Легенда', price: 5000, style: { color: '#e11d48', glow: '#9f1239', pattern: '🏆' } }
+    ];
+    
+    // Скины лабиринта (20 штук)
+    const mazeSkins = [
+        { id: 'maze_default', name: 'Классика', price: 0, style: { bg: '#faf0cf', wall: '#5d3a1a', finish: '#eab308', texture: 'plain' } },
+        { id: 'maze_dark', name: 'Тёмный', price: 200, style: { bg: '#2d2d2d', wall: '#6b6b6b', finish: '#facc15', texture: 'dark' } },
+        { id: 'maze_forest', name: 'Лес', price: 350, style: { bg: '#2e5c3e', wall: '#5a3e1f', finish: '#f4d03f', texture: 'forest' } },
+        { id: 'maze_snow', name: 'Снег', price: 500, style: { bg: '#e0f0ff', wall: '#b0c4de', finish: '#ffd966', texture: 'snow' } },
+        { id: 'maze_desert', name: 'Пустыня', price: 650, style: { bg: '#e6c99c', wall: '#b97f3e', finish: '#ffb347', texture: 'sand' } },
+        { id: 'maze_ocean', name: 'Океан', price: 800, style: { bg: '#7fc7e0', wall: '#2c6e8f', finish: '#f4c542', texture: 'water' } },
+        { id: 'maze_lava', name: 'Лава', price: 1000, style: { bg: '#3c1e1e', wall: '#d94f1a', finish: '#ff6b35', texture: 'lava' } },
+        { id: 'maze_royal', name: 'Королевский', price: 1200, style: { bg: '#d4af37', wall: '#8b5a2b', finish: '#f1c40f', texture: 'gold' } },
+        { id: 'maze_ice', name: 'Ледяной', price: 1400, style: { bg: '#aae0ff', wall: '#4f9fbf', finish: '#7dd3fc', texture: 'ice' } },
+        { id: 'maze_space', name: 'Космос', price: 1600, style: { bg: '#0f172a', wall: '#475569', finish: '#facc15', texture: 'stars' } },
+        { id: 'maze_candy', name: 'Конфетный', price: 1800, style: { bg: '#ffc0cb', wall: '#ff69b4', finish: '#fff0b5', texture: 'candy' } },
+        { id: 'maze_steel', name: 'Сталь', price: 2000, style: { bg: '#708090', wall: '#2f4f4f', finish: '#ffa500', texture: 'metal' } },
+        { id: 'maze_blood', name: 'Кровавый', price: 2200, style: { bg: '#4a0a0a', wall: '#8b0000', finish: '#ff4d4d', texture: 'blood' } },
+        { id: 'maze_rainbow', name: 'Радуга', price: 2500, style: { bg: 'rainbow', wall: '#ff69b4', finish: '#ffd700', texture: 'rainbow' } },
+        { id: 'maze_autumn', name: 'Осень', price: 2700, style: { bg: '#f4a261', wall: '#9e5e2a', finish: '#e9c46a', texture: 'autumn' } },
+        { id: 'maze_glow', name: 'Неон', price: 3000, style: { bg: '#0a0a2a', wall: '#0ff', finish: '#f0f', texture: 'neon' } },
+        { id: 'maze_mystic', name: 'Мистика', price: 3300, style: { bg: '#2c1a4a', wall: '#9b59b6', finish: '#f1c40f', texture: 'mystic' } },
+        { id: 'maze_pumpkin', name: 'Тыква', price: 3600, style: { bg: '#d95b1a', wall: '#8b3a0a', finish: '#ffb347', texture: 'pumpkin' } },
+        { id: 'maze_cyber', name: 'Киберпанк', price: 4000, style: { bg: '#111', wall: '#f0f', finish: '#0ff', texture: 'cyber' } },
+        { id: 'maze_legend', name: 'Легенда', price: 5000, style: { bg: '#4a2512', wall: '#ffd700', finish: '#ffaa33', texture: 'legend' } }
+    ];
+    
+    // Игровые переменные
+    let maze = null;
+    let playerPos = { x: 0, y: 0 };
+    let cellW = 0, cellH = 0;
+    let canvas = document.getElementById('mazeCanvas');
+    let ctx = canvas.getContext('2d');
+    let isMoving = false;
+    let animProgress = 0, animStart = {x:0,y:0}, animTarget = {x:0,y:0};
+    
+    // ---------- Звуки и музыка ----------
+    function initAudio() {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = 0.2;
+        musicGain.connect(audioCtx.destination);
+        
+        const playBeep = (freq, duration, volume) => {
+            if (!soundEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = freq;
+            gain.gain.value = volume || 0.1;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + (duration || 0.1));
+            osc.stop(audioCtx.currentTime + (duration || 0.1));
+        };
+        moveSoundFunc = () => playBeep(550, 0.07, 0.07);
+        clickSoundFunc = () => playBeep(880, 0.06, 0.09);
+        
+        function startHappyMusic() {
+            if (musicInterval) clearInterval(musicInterval);
+            if (!musicEnabled || !audioCtx) return;
+            const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+            let subStep = 0;
+            const playNote = (freq, duration, volume) => {
+                if (!musicEnabled || !audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.value = volume || 0.08;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                osc.stop(audioCtx.currentTime + duration);
+            };
+            const melody = () => {
+                if (subStep % 8 === 0) {
+                    for (let i = 0; i < notes.length; i++) setTimeout(() => playNote(notes[i], 0.2, 0.07), i * 180);
+                } else if (subStep % 8 === 4) {
+                    for (let i = notes.length-1; i >= 0; i--) setTimeout(() => playNote(notes[i], 0.2, 0.07), (notes.length-1-i) * 180);
+                } else {
+                    const arp = [261.63, 329.63, 392.00, 523.25];
+                    for (let i = 0; i < arp.length; i++) setTimeout(() => playNote(arp[i], 0.25, 0.06), i * 220);
+                }
+                subStep++;
+            };
+            melody();
+            musicInterval = setInterval(melody, 1900);
+        }
+        
+        const enableAudio = () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            startHappyMusic();
+            document.body.removeEventListener('click', enableAudio);
+            document.body.removeEventListener('touchstart', enableAudio);
+        };
+        document.body.addEventListener('click', enableAudio);
+        document.body.addEventListener('touchstart', enableAudio);
+    }
+    
+    function playMoveSound() { if(moveSoundFunc) moveSoundFunc(); }
+    function playClickSound() { if(clickSoundFunc) clickSoundFunc(); }
+    
+    function applyMusicSettings() {
+        if (musicEnabled && audioCtx && audioCtx.state === 'running') {
+            if (!musicInterval) {
+                // перезапуск (аналогично startHappyMusic)
+                let subStep = 0;
+                const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+                const playNote = (freq, duration, volume) => {
+                    if (!musicEnabled || !audioCtx) return;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.value = volume || 0.08;
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                    osc.stop(audioCtx.currentTime + duration);
+                };
+                const melody = () => {
+                    if (subStep % 8 === 0) for (let i = 0; i < notes.length; i++) setTimeout(() => playNote(notes[i], 0.2, 0.07), i * 180);
+                    else if (subStep % 8 === 4) for (let i = notes.length-1; i >= 0; i--) setTimeout(() => playNote(notes[i], 0.2, 0.07), (notes.length-1-i) * 180);
+                    else { const arp = [261.63, 329.63, 392.00, 523.25]; for (let i = 0; i < arp.length; i++) setTimeout(() => playNote(arp[i], 0.25, 0.06), i * 220); }
+                    subStep++;
+                };
+                melody();
+                musicInterval = setInterval(melody, 1900);
+            }
+        } else {
+            if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
+        }
+    }
+    
+    // ---------- Сохранение и загрузка ----------
+    function saveAll() {
+        localStorage.setItem('lw_highest', highestUnlocked);
+        localStorage.setItem('lw_coins', coins);
+        localStorage.setItem('lw_owned_skins', JSON.stringify(ownedSkins));
+        localStorage.setItem('lw_selected_skin', selectedSkin);
+        localStorage.setItem('lw_owned_maze', JSON.stringify(ownedMazeSkins));
+        localStorage.setItem('lw_selected_maze', selectedMazeSkin);
+        localStorage.setItem('lw_nick', playerNick);
+        localStorage.setItem('lw_music', musicEnabled);
+        localStorage.setItem('lw_sound', soundEnabled);
+        updateLeaderboard(playerNick, coins, currentLevel);
+    }
+    
+    function loadAll() {
+        highestUnlocked = Math.min(1000, Math.max(1, parseInt(localStorage.getItem('lw_highest')||1)));
+        coins = parseInt(localStorage.getItem('lw_coins')||0);
+        let savedOwned = localStorage.getItem('lw_owned_skins');
+        if(savedOwned) { try { let arr=JSON.parse(savedOwned); if(Array.isArray(arr)) ownedSkins=arr; if(!ownedSkins.includes('default')) ownedSkins.push('default'); } catch(e){} }
+        let savedSel = localStorage.getItem('lw_selected_skin');
+        if(savedSel && ownedSkins.includes(savedSel)) selectedSkin = savedSel;
+        else selectedSkin = 'default';
+        
+        let savedMazeOwned = localStorage.getItem('lw_owned_maze');
+        if(savedMazeOwned) { try { let arr=JSON.parse(savedMazeOwned); if(Array.isArray(arr)) ownedMazeSkins=arr; if(!ownedMazeSkins.includes('maze_default')) ownedMazeSkins.push('maze_default'); } catch(e){} }
+        let savedMazeSel = localStorage.getItem('lw_selected_maze');
+        if(savedMazeSel && ownedMazeSkins.includes(savedMazeSel)) selectedMazeSkin = savedMazeSel;
+        else selectedMazeSkin = 'maze_default';
+        
+        playerNick = localStorage.getItem('lw_nick') || "Искатель";
+        musicEnabled = localStorage.getItem('lw_music') !== 'false';
+        soundEnabled = localStorage.getItem('lw_sound') !== 'false';
+        updateCoinDisplay();
+        loadLeaderboards();
+    }
+    
+    function updateLeaderboard(nick, coinVal, levelVal) {
+        let lbCoins = JSON.parse(localStorage.getItem('lw_leaderboard_coins')||'[]');
+        let lbLevel = JSON.parse(localStorage.getItem('lw_leaderboard_level')||'[]');
+        let existingCoin = lbCoins.find(e=>e.nick===nick);
+        if(existingCoin) existingCoin.coins = coinVal;
+        else lbCoins.push({nick, coins: coinVal});
+        lbCoins.sort((a,b)=>b.coins - a.coins);
+        lbCoins = lbCoins.slice(0,10);
+        localStorage.setItem('lw_leaderboard_coins', JSON.stringify(lbCoins));
+        
+        let existingLevel = lbLevel.find(e=>e.nick===nick);
+        if(existingLevel) existingLevel.level = levelVal;
+        else lbLevel.push({nick, level: levelVal});
+        lbLevel.sort((a,b)=>b.level - a.level);
+        lbLevel = lbLevel.slice(0,10);
+        localStorage.setItem('lw_leaderboard_level', JSON.stringify(lbLevel));
+        leaderboardCoins = lbCoins;
+        leaderboardLevel = lbLevel;
+    }
+    
+    function loadLeaderboards() {
+        leaderboardCoins = JSON.parse(localStorage.getItem('lw_leaderboard_coins')||'[]');
+        leaderboardLevel = JSON.parse(localStorage.getItem('lw_leaderboard_level')||'[]');
+    }
+    
+    function updateCoinDisplay() {
+        document.getElementById('coinDisplay') && (document.getElementById('coinDisplay').innerHTML = `🪙 ${coins}`);
+        document.getElementById('shopCoinDisplay') && (document.getElementById('shopCoinDisplay').innerHTML = `🪙 ${coins}`);
+    }
+    
+    function getRewardForLevel(level) {
+        let bonus = Math.floor((level-1)/10) * 10;
+        return 25 + bonus;
+    }
+    
+    function addCoins(amount) {
+        coins += amount;
+        updateCoinDisplay();
+        saveAll();
+    }
+    
+    // ---------- Генерация лабиринта ----------
+    function createSeededRandom(seed) { return function() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >>> 16) / 0x7fff; }; }
+    function getMazeSize(level) { let minSize=5, maxSize=15, progress=Math.min(1,(level-1)/99), size=Math.floor(minSize+progress*(maxSize-minSize)); if(level>100) size=maxSize; return Math.max(5,Math.min(15,size)); }
+    function generatePerfectMaze(rows, cols, rng) {
+        let walls = Array(rows).fill().map(()=>Array(cols).fill().map(()=>({top:true,right:true,bottom:true,left:true})));
+        let visited = Array(rows).fill().map(()=>Array(cols).fill(false));
+        let stack=[];
+        visited[0][0]=true;
+        stack.push({x:0,y:0});
+        const dirs = [{dx:0,dy:-1,wall:'top',opp:'bottom'},{dx:1,dy:0,wall:'right',opp:'left'},{dx:0,dy:1,wall:'bottom',opp:'top'},{dx:-1,dy:0,wall:'left',opp:'right'}];
+        while(stack.length){
+            let {x,y}=stack[stack.length-1];
+            let neigh=[];
+            for(let d of dirs){
+                let nx=x+d.dx, ny=y+d.dy;
+                if(nx>=0 && nx<cols && ny>=0 && ny<rows && !visited[ny][nx]) neigh.push({nx,ny,dir:d});
+            }
+            if(neigh.length){
+                let rand=Math.floor(rng()*neigh.length);
+                let {nx,ny,dir}=neigh[rand];
+                walls[y][x][dir.wall]=false;
+                walls[ny][nx][dir.opp]=false;
+                visited[ny][nx]=true;
+                stack.push({x:nx,y:ny});
+            } else stack.pop();
+        }
+        walls[0][0].left=false; walls[0][0].top=false;
+        walls[rows-1][cols-1].right=false; walls[rows-1][cols-1].bottom=false;
+        return {walls, rows, cols};
+    }
+    function buildMazeForLevel(level){
+        let size=getMazeSize(level);
+        let rng=createSeededRandom(level*104729+7919);
+        return generatePerfectMaze(size,size,rng);
+    }
+    
+    function drawMaze(){
+        if(!maze) return;
+        const {walls, rows, cols}=maze;
+        const w=canvas.width, h=canvas.height;
+        cellW=w/cols; cellH=h/rows;
+        ctx.clearRect(0,0,w,h);
+        
+        const mazeSkin = mazeSkins.find(s=>s.id===selectedMazeSkin) || mazeSkins[0];
+        // Фон
+        if (mazeSkin.style.bg === 'rainbow') {
+            const grad = ctx.createLinearGradient(0,0,w,h);
+            grad.addColorStop(0,'#ff6b6b'); grad.addColorStop(0.2,'#ffb347'); grad.addColorStop(0.4,'#ffd966');
+            grad.addColorStop(0.6,'#6b8c42'); grad.addColorStop(0.8,'#4a90e2'); grad.addColorStop(1,'#c084fc');
+            ctx.fillStyle = grad;
+        } else {
+            ctx.fillStyle = mazeSkin.style.bg;
+        }
+        ctx.fillRect(0,0,w,h);
+        
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = mazeSkin.style.wall;
+        for(let row=0;row<rows;row++){
+            for(let col=0;col<cols;col++){
+                let x=col*cellW, y=row*cellH;
+                let ww=walls[row][col];
+                if(ww.top){ ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+cellW,y); ctx.stroke(); }
+                if(ww.right){ ctx.beginPath(); ctx.moveTo(x+cellW,y); ctx.lineTo(x+cellW,y+cellH); ctx.stroke(); }
+                if(ww.bottom){ ctx.beginPath(); ctx.moveTo(x,y+cellH); ctx.lineTo(x+cellW,y+cellH); ctx.stroke(); }
+                if(ww.left){ ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y+cellH); ctx.stroke(); }
+            }
+        }
+        let fx=maze.finish?.x||cols-1, fy=maze.finish?.y||rows-1;
+        ctx.fillStyle = mazeSkin.style.finish;
+        ctx.beginPath(); ctx.arc(fx*cellW+cellW/2, fy*cellH+cellH/2, cellW*0.32,0,2*Math.PI); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(fx*cellW+cellW/2, fy*cellH+cellH/2, cellW*0.2,0,2*Math.PI); ctx.fill();
+        
+        let drawX, drawY;
+        if(isMoving){
+            let t=animProgress;
+            let ease=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+            drawX=animStart.x*cellW+(animTarget.x-animStart.x)*cellW*ease;
+            drawY=animStart.y*cellH+(animTarget.y-animStart.y)*cellH*ease;
+        } else { drawX=playerPos.x*cellW; drawY=playerPos.y*cellH; }
+        const skin = cubeSkins.find(s=>s.id===selectedSkin) || cubeSkins[0];
+        const grad = ctx.createLinearGradient(drawX,drawY,drawX+cellW,drawY+cellH);
+        grad.addColorStop(0,skin.style.color); grad.addColorStop(1,skin.style.glow);
+        ctx.fillStyle=grad; ctx.shadowBlur=6;
+        ctx.fillRect(drawX+4,drawY+4,cellW-8,cellH-8);
+        ctx.fillStyle="#FFF5E0";
+        ctx.font=`${Math.floor(cellW*0.4)}px "Segoe UI Emoji"`;
+        ctx.fillText(skin.style.pattern, drawX+cellW*0.3, drawY+cellH*0.7);
+        ctx.shadowBlur=0;
+    }
+    
+    function startMove(dx,dy){
+        if(isMoving) return false;
+        let nx=playerPos.x+dx, ny=playerPos.y+dy;
+        if(nx<0||nx>=maze.cols||ny<0||ny>=maze.rows) return false;
+        if(dx===1 && maze.walls[playerPos.y][playerPos.x].right) return false;
+        if(dx===-1 && maze.walls[playerPos.y][playerPos.x].left) return false;
+        if(dy===1 && maze.walls[playerPos.y][playerPos.x].bottom) return false;
+        if(dy===-1 && maze.walls[playerPos.y][playerPos.x].top) return false;
+        playMoveSound();
+        isMoving=true; animProgress=0;
+        animStart={x:playerPos.x, y:playerPos.y};
+        animTarget={x:nx, y:ny};
+        function animate(){
+            if(!isMoving) return;
+            animProgress+=0.2;
+            if(animProgress>=1){
+                playerPos.x=animTarget.x; playerPos.y=animTarget.y;
+                isMoving=false; drawMaze(); checkVictory();
+                return;
+            }
+            drawMaze(); requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+        return true;
+    }
+    
+    function checkVictory(){
+        if(!isMoving && playerPos.x===maze.finish.x && playerPos.y===maze.finish.y){
+            let reward=getRewardForLevel(currentLevel);
+            addCoins(reward);
+            if(currentLevel===highestUnlocked && currentLevel<1000) { highestUnlocked=currentLevel+1; saveAll(); }
+            showVictoryModal(reward);
+        }
+    }
+    
+    function showVictoryModal(reward){
+        const modal=document.createElement('div'); modal.className='modal';
+        modal.innerHTML=`<div class="modal-card"><h2>🏆 ПОБЕДА!</h2><p>Уровень ${currentLevel}</p><p>+${reward} 🪙</p><div class="modal-buttons"><button id="victoryMenuBtn" class="modal-btn">🏠 Меню</button><button id="victoryNextBtn" class="modal-btn">➡️ Далее</button></div></div>`;
+        document.body.appendChild(modal);
+        document.getElementById('victoryMenuBtn').onclick=()=>{ modal.remove(); exitToMenu(); };
+        document.getElementById('victoryNextBtn').onclick=()=>{ modal.remove(); goToNextLevel(); };
+    }
+    function goToNextLevel(){ if(currentLevel<1000) loadLevel(currentLevel+1); else { alert("Вы прошли все 1000 уровней!"); exitToMenu(); } }
+    function loadLevel(level){
+        if(level<1) level=1; if(level>1000) level=1000;
+        currentLevel=level;
+        let mazeData=buildMazeForLevel(currentLevel);
+        maze={walls:mazeData.walls, rows:mazeData.rows, cols:mazeData.cols, start:{x:0,y:0}, finish:{x:mazeData.cols-1,y:mazeData.rows-1}};
+        playerPos={x:0,y:0};
+        let size=Math.min(500, Math.max(300, Math.max(maze.rows,maze.cols)*32));
+        canvas.width=size; canvas.height=size;
+        isMoving=false; drawMaze();
+        document.getElementById('gameLevelDisplay').innerText=`Уровень ${currentLevel}`;
+        showScreen('game');
+    }
+    
+    // ---------- UI ----------
+    function showScreen(screen){
+        ['menu','levels','skins','leaderboard','profile','settings','game'].forEach(s=>document.getElementById(s+'Screen').classList.add('hidden'));
+        document.getElementById(screen+'Screen').classList.remove('hidden');
+        currentScreen=screen;
+        if(screen==='leaderboard') renderLeaderboard();
+        if(screen==='profile') document.getElementById('nicknameInput').value=playerNick;
+        if(screen==='skins') { activeTab='cube'; renderShop(); }
+    }
+    function exitToMenu(){ showScreen('menu'); }
+    function renderLeaderboard(){
+        const cont=document.getElementById('leaderboardContainer');
+        cont.innerHTML='<div class="leaderboard-item"><span>🏅 ПО МОНЕТАМ</span><span>💰</span></div>';
+        leaderboardCoins.slice(0,5).forEach((p,i)=>cont.innerHTML+=`<div class="leaderboard-item"><span>${i+1}. ${p.nick}</span><span>${p.coins}</span></div>`);
+        cont.innerHTML+='<div class="leaderboard-item"><span>🏅 ПО УРОВНЯМ</span><span>📈</span></div>';
+        leaderboardLevel.slice(0,5).forEach((p,i)=>cont.innerHTML+=`<div class="leaderboard-item"><span>${i+1}. ${p.nick}</span><span>${p.level}</span></div>`);
+    }
+    function randomNick(){
+        const prefixes=["Счастливый","Грустный","Злой","Добрый","Хитрый","Смелый","Тихий","Громкий","Быстрый","Медленный","Красивый","Странный","Весёлый","Мрачный","Яркий","Таинственный","Отважный","Могучий","Нежный","Злой"];
+        const bases=["Тигр","Лис","Волк","Ёж","Кот","Пёс","Дракон","Феникс","Кекс","Торт","Робот","Маг","Воин","Лучник","Тумбочка","Шкаф","Монстр","Призрак","Девочка","Мальчик","Лама","Панда","Сова","Ёжик"];
+        const rand=(arr)=>arr[Math.floor(Math.random()*arr.length)];
+        return rand(prefixes)+rand(bases);
+    }
+    
+    let activeTab = 'cube';
+    function renderShop(){
+        const container=document.getElementById('shopContainer');
+        container.innerHTML='';
+        const items = activeTab === 'cube' ? cubeSkins : mazeSkins;
+        const owned = activeTab === 'cube' ? ownedSkins : ownedMazeSkins;
+        const selected = activeTab === 'cube' ? selectedSkin : selectedMazeSkin;
+        items.forEach(item=>{
+            const ownedFlag = owned.includes(item.id);
+            const selectedFlag = selected === item.id;
+            const div=document.createElement('div'); div.className='skin-item';
+            const previewDiv = activeTab === 'cube' 
+                ? `<div class="skin-preview" style="background:${item.style.color}">${item.style.pattern}</div>`
+                : `<div class="maze-preview" style="background:${item.style.bg}; border:2px solid ${item.style.wall}">🎲</div>`;
+            div.innerHTML=`${previewDiv}<div class="skin-info">${item.name}</div><div class="skin-actions">${!ownedFlag?`<span class="skin-price-badge">${item.price} 🪙</span><button class="skin-buy" data-id="${item.id}">Купить</button>`:(selectedFlag?`<span class="selected-badge">ВЫБРАН</span>`:`<button class="skin-select" data-id="${item.id}">Выбрать</button>`)}</div>`;
+            container.appendChild(div);
+        });
+        document.querySelectorAll('.skin-buy').forEach(btn=>btn.addEventListener('click',(e)=>{
+            let id=btn.dataset.id; let skin = items.find(s=>s.id===id);
+            if(skin && !owned.includes(id) && coins>=skin.price){
+                coins-=skin.price;
+                if(activeTab === 'cube') ownedSkins.push(id);
+                else ownedMazeSkins.push(id);
+                saveAll(); renderShop(); updateCoinDisplay();
+            } else if(coins<skin.price) alert("Не хватает монет!");
+        }));
+        document.querySelectorAll('.skin-select').forEach(btn=>btn.addEventListener('click',(e)=>{
+            let id=btn.dataset.id;
+            if(owned.includes(id)){
+                if(activeTab === 'cube') selectedSkin = id;
+                else selectedMazeSkin = id;
+                saveAll(); renderShop(); if(currentScreen==='game') drawMaze();
+            }
+        }));
+    }
+    
+    function renderLevelsGrid(){
+        const grid=document.getElementById('levelsGrid'); grid.innerHTML='';
+        for(let i=1;i<=1000;i++){
+            const btn=document.createElement('button'); btn.classList.add('level-btn');
+            if(i<=highestUnlocked){ btn.innerText=`${i}`; btn.onclick=()=>loadLevel(i); }
+            else{ btn.innerText=`🔒 ${i}`; btn.classList.add('locked'); btn.disabled=true; }
+            grid.appendChild(btn);
+        }
+    }
+    
+    function applySettingsUI(){
+        document.getElementById('musicToggle').innerText=musicEnabled?"ВКЛ":"ВЫКЛ";
+        document.getElementById('soundToggle').innerText=soundEnabled?"ВКЛ":"ВЫКЛ";
+        applyMusicSettings();
+    }
+    
+    // Обработчики
+    document.getElementById('playBtn').onclick=()=>{ playClickSound(); loadLevel(highestUnlocked); };
+    document.getElementById('levelsBtn').onclick=()=>{ playClickSound(); renderLevelsGrid(); showScreen('levels'); };
+    document.getElementById('skinsBtn').onclick=()=>{ playClickSound(); renderShop(); showScreen('skins'); };
+    document.getElementById('leaderboardBtn').onclick=()=>{ playClickSound(); renderLeaderboard(); showScreen('leaderboard'); };
+    document.getElementById('profileBtn').onclick=()=>{ playClickSound(); showScreen('profile'); };
+    document.getElementById('settingsBtn').onclick=()=>{ playClickSound(); applySettingsUI(); showScreen('settings'); };
+    document.getElementById('backToMenuFromLevels').onclick=()=>{ playClickSound(); showScreen('menu'); };
+    document.getElementById('backToMenuFromSkins').onclick=()=>{ playClickSound(); showScreen('menu'); };
+    document.getElementById('backToMenuFromLeaderboard').onclick=()=>{ playClickSound(); showScreen('menu'); };
+    document.getElementById('backToMenuFromProfile').onclick=()=>{ playClickSound(); showScreen('menu'); };
+    document.getElementById('backToMenuFromSettings').onclick=()=>{ playClickSound(); showScreen('menu'); };
+    document.getElementById('saveNickBtn').onclick=()=>{ let newNick=document.getElementById('nicknameInput').value.trim(); if(newNick) playerNick=newNick; saveAll(); playClickSound(); showScreen('menu'); };
+    document.getElementById('randomNickBtn').onclick=()=>{ document.getElementById('nicknameInput').value=randomNick(); playClickSound(); };
+    document.getElementById('musicToggle').onclick=()=>{ musicEnabled=!musicEnabled; localStorage.setItem('lw_music',musicEnabled); applySettingsUI(); playClickSound(); };
+    document.getElementById('soundToggle').onclick=()=>{ soundEnabled=!soundEnabled; localStorage.setItem('lw_sound',soundEnabled); applySettingsUI(); playClickSound(); };
+    document.getElementById('homeGameBtn').onclick=()=>{ playClickSound(); exitToMenu(); };
+    document.getElementById('tabCube').onclick=()=>{ activeTab='cube'; document.getElementById('tabCube').classList.add('active'); document.getElementById('tabMaze').classList.remove('active'); renderShop(); };
+    document.getElementById('tabMaze').onclick=()=>{ activeTab='maze'; document.getElementById('tabMaze').classList.add('active'); document.getElementById('tabCube').classList.remove('active'); renderShop(); };
+    
+    document.querySelectorAll('.dpad-btn').forEach(btn=>{
+        if(btn.classList.contains('empty')) return;
+        const dir=btn.dataset.dir;
+        btn.onclick=()=>{ if(currentScreen==='game'){ if(dir==='up') startMove(0,-1); else if(dir==='down') startMove(0,1); else if(dir==='left') startMove(-1,0); else if(dir==='right') startMove(1,0); } };
+    });
+    window.addEventListener('keydown',(e)=>{
+        if(currentScreen!=='game') return;
+        const key=e.key;
+        if(key==='ArrowUp'){ e.preventDefault(); startMove(0,-1); }
+        else if(key==='ArrowDown'){ e.preventDefault(); startMove(0,1); }
+        else if(key==='ArrowLeft'){ e.preventDefault(); startMove(-1,0); }
+        else if(key==='ArrowRight'){ e.preventDefault(); startMove(1,0); }
+        else if(key==='w') startMove(0,-1);
+        else if(key==='s') startMove(0,1);
+        else if(key==='a') startMove(-1,0);
+        else if(key==='d') startMove(1,0);
+    });
+    
+    // Анимация заголовка
+    let titleCtx, titleCanvas, titleParticles=[];
+    function initTitle(){
+        titleCanvas=document.getElementById('titleCanvas'); if(!titleCanvas) return;
+        titleCtx=titleCanvas.getContext('2d');
+        titleCanvas.width=500; titleCanvas.height=120;
+        for(let i=0;i<45;i++) titleParticles.push({x:Math.random()*500, y:Math.random()*120, vx:(Math.random()-0.5)*1.2, vy:(Math.random()-0.5)*1.2, size:6+Math.random()*12, color:`hsl(${30+Math.random()*40},70%,55%)`, rotation:Math.random()*Math.PI*2, spin:(Math.random()-0.5)*0.1});
+        function animateTitle(){
+            if(!titleCtx) return;
+            titleCtx.clearRect(0,0,500,120);
+            titleCtx.fillStyle='#2c1e12'; titleCtx.fillRect(0,0,500,120);
+            titleCtx.font='bold 44px "Trebuchet MS", "Impact"';
+            titleCtx.fillStyle='#ffdd99'; titleCtx.fillText('LONGWAYS', 500/2-115, 65);
+            titleCtx.font='18px monospace'; titleCtx.fillStyle='#d9b48b'; titleCtx.fillText('1000 LABYRINTHS', 500/2-85, 100);
+            for(let p of titleParticles){
+                titleCtx.save(); titleCtx.translate(p.x,p.y); titleCtx.rotate(p.rotation);
+                titleCtx.fillStyle=p.color; titleCtx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+                titleCtx.fillStyle='#f5e6b3'; titleCtx.fillRect(-p.size/4,-p.size/4,p.size/2,p.size/2);
+                titleCtx.restore();
+                p.x+=p.vx; p.y+=p.vy; p.rotation+=p.spin;
+                if(p.x<-30) p.x=530; if(p.x>530) p.x=-30;
+                if(p.y<-30) p.y=150; if(p.y>150) p.y=-30;
+            }
+            requestAnimationFrame(animateTitle);
+        }
+        animateTitle();
+    }
+    
+    loadAll();
+    initAudio();
+    initTitle();
+    showScreen('menu');
+    updateCoinDisplay();
+    applySettingsUI();
+</script>
+</body>
+</html>
